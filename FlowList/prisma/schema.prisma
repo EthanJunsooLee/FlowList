@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Device {
+  id        String   @id @default(cuid())
+  deviceId  String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Age verification
+  ageVerified Boolean @default(false)
+  agreementSigned Boolean @default(false)
+  agreementSignedAt DateTime?
+  
+  // User activity
+  totalVotes Int @default(0)
+  totalReviews Int @default(0)
+  points Int @default(0)
+  level String @default("Explorer")
+  
+  // Relations
+  votes Vote[]
+  reviews Review[]
+  bookmarks Bookmark[]
+  
+  @@map("devices")
+}
+
+model Location {
+  id          String   @id @default(cuid())
+  name        String
+  address     String
+  city        String
+  state       String
+  zipCode     String?
+  latitude    Float?
+  longitude   Float?
+  category    LocationCategory
+  description String?
+  hours       String?
+  phone       String?
+  website     String?
+  
+  // Stats
+  totalVotes    Int @default(0)
+  upvotes       Int @default(0)
+  downvotes     Int @default(0)
+  averageRating Float @default(0)
+  totalReviews  Int @default(0)
+  
+  // Status
+  isActive    Boolean @default(true)
+  isVerified  Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  votes Vote[]
+  reviews Review[]
+  bookmarks Bookmark[]
+  
+  @@map("locations")
+}
+
+model Vote {
+  id         String   @id @default(cuid())
+  locationId String
+  deviceId   String
+  voteType   VoteType
+  createdAt  DateTime @default(now())
+  
+  // Relations
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  device   Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  
+  @@unique([locationId, deviceId])
+  @@map("votes")
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  locationId String
+  deviceId   String
+  text       String
+  rating     Int      // 1-5 stars
+  isHelpful  Int      @default(0) // Number of helpful votes
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  // Relations
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  device   Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  
+  @@map("reviews")
+}
+
+model Bookmark {
+  id         String   @id @default(cuid())
+  locationId String
+  deviceId   String
+  createdAt  DateTime @default(now())
+  
+  // Relations
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  device   Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  
+  @@unique([locationId, deviceId])
+  @@map("bookmarks")
+}
+
+enum LocationCategory {
+  BAR
+  CLUB
+  LOUNGE
+  BREWERY
+  WINERY
+  SPORTS_BAR
+  DIVE_BAR
+  COCKTAIL_BAR
+  KARAOKE_BAR
+  WINE_BAR
+  BEER_HALL
+  NIGHTCLUB
+  ROOFTOP_BAR
+  SPEAKEASY
+  OTHER
+}
+
+enum VoteType {
+  UPVOTE
+  DOWNVOTE
+}
